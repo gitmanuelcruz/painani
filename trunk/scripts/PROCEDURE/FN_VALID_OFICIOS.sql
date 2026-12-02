@@ -1,8 +1,8 @@
-DROP FUNCTION fn_valid_oficios;
+DROP FUNCTION IF EXISTS fn_valid_oficios;
 CREATE OR REPLACE FUNCTION fn_valid_oficios(p_usuario VARCHAR, p_nivel_usuario INTEGER) 
 RETURNS INTEGER AS $$
 DECLARE
-	v_ejem_fecha VARCHAR := 'DIA-MES-AÑO';
+	v_ejem_fecha VARCHAR := 'DD-MM-AAAA';
 	v_validador INTEGER := 0;
 	v_retorno INTEGER := 0;
 			
@@ -38,7 +38,7 @@ BEGIN
 	AND a.usuario = p_usuario;
 
 	/*-------------VALIDACION NUM OFICIO----------------*/
-	UPDATE notificaciones_tmp a SET
+	/*UPDATE notificaciones_tmp a SET
 		observaciones = COALESCE(a.observaciones,'')||'El número de oficio es requerido, '
 	WHERE LENGTH(a.num_oficio) = 0
 	AND a.usuario = p_usuario;
@@ -65,7 +65,7 @@ BEGIN
 		WHERE x.id_estatus_notificacion <> 'CANCELADO'
 		AND UPPER(TRIM(x.num_oficio)) = UPPER(TRIM(a.num_oficio))
 	)
-	AND a.usuario = p_usuario;
+	AND a.usuario = p_usuario;*/
 
 	/*-------------VALIDACION DE FECHA OFICIO----------------*/
 	UPDATE notificaciones_tmp a SET
@@ -77,6 +77,14 @@ BEGIN
 		observaciones = COALESCE(a.observaciones,'')||'La fecha del número de orden es invalido, el formato debe ser como el siguiente ('||v_ejem_fecha||'), '
 	WHERE LENGTH(a.fecha_oficio) > 0
 	AND (isvaliddate2(a.fecha_oficio) = 0 OR isNumerico(a.fecha_oficio) = TRUE)
+	AND a.usuario = p_usuario;
+
+	UPDATE notificaciones_tmp a SET
+		observaciones = COALESCE(a.observaciones,'')||'El año de la fecha del número de orden es incorrecto, el año actual es ('||TO_CHAR(CURRENT_DATE,'yyyy')||'), '
+	WHERE LENGTH(a.fecha_oficio) > 0
+	AND isvaliddate2(a.fecha_oficio) = 1
+	AND isNumerico(a.fecha_oficio) = FALSE
+	AND TO_CHAR(a.fecha_oficio::date,'yyyy') < TO_CHAR(CURRENT_DATE,'yyyy')
 	AND a.usuario = p_usuario;
 
 	/*-------------VALIDACION DE ID INSUMO----------------*/
